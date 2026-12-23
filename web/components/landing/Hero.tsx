@@ -28,10 +28,10 @@ export default function Hero() {
     <section className="mx-auto grid max-w-[1200px] gap-10 px-5 pt-12 md:px-8 md:pt-20 lg:grid-cols-12 lg:items-center lg:gap-x-8">
       <div className="lg:col-span-6">
         <motion.h1 {...rise(0)} className="text-[40px] leading-none font-medium tracking-[-0.035em] md:text-[64px]">
-          Pay on delivery for African sellers across social media and any chat app.
+          Non-custodial escrow for global deals. Lock USDC or USDT until delivery is proven.
         </motion.h1>
         <motion.p {...rise(1)} className="mt-6 max-w-[560px] text-[18px] text-mute">
-          The buyer locks USDC. The rider scans a one-time code at the door. The seller is paid on the spot.
+          The buyer locks stablecoins in a NEAR contract. A one-time release code pays the seller. If nobody releases before the deadline, the buyer is refunded.
         </motion.p>
         <motion.div {...rise(2)} className="mt-8 flex flex-wrap gap-3">
           <Link href="/seller/onboard" className={buttonVariants({ size: "lg" })}>

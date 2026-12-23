@@ -20,7 +20,7 @@ export default function SiteFooter() {
         <Link href="/" aria-label="Podlock home" className="inline-flex rounded-[6px]">
           <Image src="/brand/trustlock-logo-dark.svg" alt="Podlock" width={78} height={24} className="h-6 w-auto" />
         </Link>
-        <p className="mt-4 max-w-[560px] text-mute">Pay on delivery for African sellers across social media and any chat app.</p>
+        <p className="mt-4 max-w-[560px] text-mute">Non-custodial USDC and USDT escrow on NEAR. Funds release when delivery is proven.</p>
         <div className="mt-6 flex flex-wrap items-center gap-2 text-sm text-faint">
           <span>Escrow contract</span>
           <ChainValue value={contractId} href={explorerAccountUrl(contractId)} label="contract id" />

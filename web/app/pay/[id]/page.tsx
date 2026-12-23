@@ -864,7 +864,7 @@ export default function PayDealPage() {
                   : "This build has not executed this quote."}
               </p>
               <p style={{ fontSize: 12, color: "#9ca3af", margin: "8px 0" }}>
-                Off-chain context only: a Lagos bank transfer, Nairobi M-Pesa, or Accra MoMo message does not fund escrow. Only a USDC transfer into escrow does. No live telecom rail is connected.
+                Off-chain context only: a bank transfer, card payment, or chat screenshot does not fund escrow. Only a stablecoin transfer into the NEAR escrow does. Podlock never holds fiat.
               </p>
               <button
                 onClick={() => loadQuote(draft.deal_id)}
@@ -893,7 +893,7 @@ export default function PayDealPage() {
       ) : null}
 
       <p className="mt-10 text-[15px] text-mute">
-        Used to paying by bank transfer, M-Pesa or MoMo? Here you lock USDC instead, and it&rsquo;s released only when your order arrives.
+        Paying from an exchange or a NEAR wallet? Lock USDC in escrow. It is released only when delivery is proven.
         Podlock doesn&rsquo;t connect to banks or mobile-money networks.
       </p>
 
