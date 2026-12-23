@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Podlock",
     short_name: "Podlock",
-    description: "Pay on delivery for African sellers across social media and any chat app.",
+    description: "Non-custodial USDC and USDT escrow on NEAR. Funds release when delivery is proven.",
     start_url: "/",
     display: "standalone",
     background_color: "#0B0C0B",

@@ -12,7 +12,7 @@ import SiteFooter from "@/components/SiteFooter";
 const sans = Geist({ subsets: ["latin"], variable: "--font-geist-sans", display: "swap" });
 const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
-const tagline = "Pay on delivery for African sellers across social media and any chat app.";
+const tagline = "Non-custodial USDC and USDT escrow on NEAR. Funds release when delivery is proven.";
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ??
   (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : "http://localhost:3000");
@@ -24,7 +24,7 @@ export const metadata: Metadata = {
   applicationName: "Podlock",
   openGraph: {
     title: "Podlock: pay on delivery",
-    description: `${tagline} USDC escrow on NEAR. Released only on delivery proof.`,
+    description: `${tagline} Released only on delivery proof.`,
     siteName: "Podlock",
     type: "website",
   },

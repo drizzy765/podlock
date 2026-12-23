@@ -60,12 +60,12 @@ export default function WhoItsFor() {
         <div className="lg:col-span-5 lg:col-start-8">
           <h2 className="text-[28px] leading-tight">Who it&rsquo;s for</h2>
           <p className="mt-4 text-mute">
-            Sellers on Instagram, WhatsApp, TikTok, X and Telegram whose buyers already pay by bank transfer in Lagos, M-Pesa in Nairobi or MoMo in
-            Accra, and who lose sales when the buyer won&rsquo;t pay first.
+            Sellers, freelancers, and OTC counterparties who close deals in WhatsApp, Telegram, X, email, or any other chat, and who lose money when
+            one side has to pay or deliver first.
           </p>
           <p className="mt-4 text-mute">
-            Podlock doesn&rsquo;t connect to banks or mobile-money networks. It replaces &ldquo;pay first and hope&rdquo; with escrow: the buyer locks
-            USDC, and it moves only when the order arrives or the deadline passes.
+            Podlock never holds fiat and never connects to a bank. The buyer locks USDC or USDT on NEAR, and the contract moves those tokens only
+            when delivery is proven or the deadline passes.
           </p>
         </div>
       </div>

@@ -1,6 +1,8 @@
 # Architecture
 
-Podlock is three pieces: a non-custodial NEAR escrow, a deal agent that writes terms and checks naira receipts, and a small Next.js UI. Money movement always happens in the contract. The agent proposes; it does not pay.
+> **Current testnet app.** This file describes the hackathon NEAR testnet build. The global mainnet target (USDC and USDT, no fiat custody, exchange deposit addresses) is in [GLOBAL_MAINNET_SPEC.md](GLOBAL_MAINNET_SPEC.md) and [EXCHANGE_DEPOSIT_ARCHITECTURE.md](EXCHANGE_DEPOSIT_ARCHITECTURE.md). When they disagree, the mainnet spec wins for new work.
+
+Podlock is three pieces: a non-custodial NEAR escrow, a deal agent that writes terms, and a small Next.js UI. Money movement always happens in the contract. The agent proposes; it does not pay.
 
 ## State machine
 

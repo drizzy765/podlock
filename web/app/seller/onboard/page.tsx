@@ -208,7 +208,7 @@ export default function SellerOnboardPage() {
         </span>
       </header>
       <p className="mt-2 max-w-[640px] text-mute">
-        Describe the order and who&rsquo;s involved. Your buyer gets a link, locks USDC, and the rider&rsquo;s scan at the door pays you.
+        Describe the order and who&rsquo;s involved. Your buyer gets a link, locks USDC, and a one-time release code pays you.
       </p>
 
       <div className="mt-6 flex min-h-11 flex-wrap items-center gap-3">
@@ -297,7 +297,7 @@ export default function SellerOnboardPage() {
                       ) : null
                     ) : (
                       <Hint>
-                        Escrow holds USDC (testnet).{fxError ? " Exchange rates are unavailable, so local currencies are off for now." : " Pick a local currency to price in it instead."}
+                        Escrow holds USDC on this testnet build. Mainnet target is USDC or USDT. No fiat is held.{fxError ? " Exchange rates are unavailable, so display-only local pricing is off for now." : " A display-only local amount can still be converted to USDC."}
                       </Hint>
                     )}
                   </div>

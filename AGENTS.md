@@ -1,20 +1,74 @@
 # AGENTS.md
 
-Instructions for the coding agent (opencode / Cursor running Kimi) helping the Podlock team (Timi, Brayan Sorgho, Ajiboye Toluwalase) build Podlock (formerly TrustLock).
+Instructions for coding agents (Cursor and similar) working on **Podlock**: a global, non-custodial crypto escrow on NEAR.
 
-## Build, test and run (verified 14 Nov 2026 from a fresh clone)
+This file is the source of truth for scope. Older hackathon notes in `docs/architecture.md`, `docs/threat_model.md`, and `docs/design_direction.md` describe the **current testnet app**. When they disagree with this file or with `docs/GLOBAL_MAINNET_SPEC.md`, the global mainnet spec wins for new work.
 
-| What | Command | Expected |
-|---|---|---|
-| Contract tests (Rust stable >= 1.88, `rustup target add wasm32-unknown-unknown`; no cargo-near needed) | `cd contract && cargo test` (Linux, if OpenSSL isn't found: `OPENSSL_LIB_DIR=/usr/lib/x86_64-linux-gnu OPENSSL_INCLUDE_DIR=/usr/include`) | 34 + 8 + 14 passed, 1 ignored (S15, slow) |
-| Agent tests (Python 3.11+) | `cd agent && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements-dev.txt && python -m pytest ../tests -q` | 288 passed |
-| Web build (Node 20+) | `cd web && npm ci && npm run build` | 16 static pages |
-| Run agent | `cp .env.example .env && cd agent && uvicorn app.main:app --port 8080` | `GET /health` returns `{"ok":true,...}` |
-| Run web | `cd web && echo NEXT_PUBLIC_AGENT_URL=http://localhost:8080 > .env.local && npm run dev` | http://localhost:3000 |
+## What this repo is now
 
-Map of the code: see "Repository layout" and "Claims and where to check them" in the README.
+Podlock (formerly TrustLock) locks **USDC or USDT on NEAR** until delivery is proven. It is a standalone crypto-native product. It is not bundled into ReplyCart or Sell-Safe.
 
-Do not rename these legacy identifiers (the project was TrustLock before it became Podlock): `TRUSTLOCK_*` env vars, `trustlock-v2-timi.testnet` and `trustlock-timi.testnet`, the browser storage keys `trustlock:*`, the wallet app key `"trustlock"`, the NEP-413 recipient `trustlock-agent`, the `X-TrustLock-Auth` header, the crate names and the deploy URLs.
+**This checkout is a foundation baseline.** The running app is still the NEAR testnet USDC escrow. Do not pretend mainnet, USDT, exchange deposits, Google sign-in, Resend, or the 4-digit PIN are already shipped. Read the docs pack, keep existing tests green, and implement later in focused PRs.
+
+## Global non-custodial rules
+
+Do not reopen these without Timi:
+
+1. **No fiat custody.** Podlock never holds bank balances, never takes a bank transfer, never runs cash-in or cash-out, and never treats a payment screenshot as funding. Settlement is a NEAR stablecoin transfer into escrow.
+2. **No Gmail OAuth.** Google sign-in, when built, requests `openid email profile` only. Do not request Gmail, Drive, or any mailbox scope.
+3. Release is a **one-time QR** (planned fallback: a 4-digit PIN delivered by email). An LLM opinion never releases funds.
+4. The rider or release key can call **only** `confirm_delivery`.
+5. The AI **never** holds a key that can move funds.
+6. One-time QR, signed or pre-committed by the buyer. Replay is a hard fail.
+7. Deadline with no release → refund to the captured **buyer refund address**, not blindly to an exchange hot wallet.
+8. NEAR Intents / 1Click must support **real execution**, clearly labelled `dry` vs `live`. Quotes-only is not enough.
+9. Mainnet work uses real hashes. A fake "mainnet" hash is cheating. Label every tiny live transfer.
+10. v1 assets: native **USDC** and **USDT** on NEAR, plus native NEAR for gas and storage. Optional Base EVM expansion only after **10–20 real mainnet orders**.
+11. Buyers must be able to fund from Binance, Bybit, or another exchange **without** being forced to install Meteor Wallet. That path needs a per-order deposit address, QR, and mandatory buyer refund-address capture. See `docs/EXCHANGE_DEPOSIT_ARCHITECTURE.md`.
+12. Notifications: Resend transactional email, plus plain `wa.me` and Telegram share links. No WhatsApp Business API in v1.
+
+## NEAR USDC / USDT conventions
+
+Use native tokens only.
+
+| Asset | Network | Account | Decimals |
+|---|---|---|---|
+| USDC | testnet (current app) | `3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520d03d4afcb8af` | 6 |
+| USDC | mainnet | `17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1` | 6 |
+| USDT | mainnet | `usdt.tether-token.near` | 6 |
+
+- Circle: https://developers.circle.com/stablecoins/usdc-contract-addresses
+- Tether: https://tether.to/supported-protocols/ (`usdt.tether-token.near`)
+- Reject bridged USDC.e `a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48.factory.bridge.near`.
+- NEP-141: `storage_deposit` before a receive, `ft_transfer` with 1 yoctoNEAR, `ft_transfer_call` when the receiver must run `ft_on_transfer`.
+- The current contract stores one token in the field `usdc` and rejects any other predecessor with `ERR_BAD_TOKEN`. USDT needs a later contract change. Do not rename `TRUSTLOCK_*` identifiers to get there.
+- Amounts are integer base units (1 USDC = `1000000`).
+
+## Legacy identifiers (do not rename)
+
+The project was TrustLock before it became Podlock: `TRUSTLOCK_*` env vars, `trustlock-v2-timi.testnet` and `trustlock-timi.testnet`, the browser storage keys `trustlock:*`, the wallet app key `"trustlock"`, the NEP-413 recipient `trustlock-agent`, the `X-TrustLock-Auth` header, the crate names, and the deploy URLs.
+
+## Repo map
+
+```
+contract/     Rust near-sdk escrow. src/lib.rs state machine. tests/security_review.rs and tests/workspaces.rs.
+mock-ft/      Test-only NEP-141 token for sandbox tests.
+agent/        FastAPI deal agent. Holds no fund-moving key.
+tests/        Agent pytest suite.
+web/          Next.js app: /, /seller/onboard, /pay, /pay/[id], /scan, /dashboard.
+scripts/      Testnet deploy and rider-key helpers. PowerShell and bash.
+docs/         Current testnet docs plus the global mainnet foundation pack:
+              GLOBAL_MAINNET_SPEC.md
+              EXCHANGE_DEPOSIT_ARCHITECTURE.md
+              DEPLOYMENT_PLAN.md
+              DESIGN_BRIEF.md
+              LAUNCH_AND_GROWTH.md
+AGENTS.md     This file.
+.env.example  Public testnet defaults plus planned mainnet/notification keys.
+```
+
+Current testnet architecture: `docs/architecture.md`, `docs/api.md`, `docs/end_to_end_flow.md`.
+Mainnet target: `docs/GLOBAL_MAINNET_SPEC.md`.
 
 ## Person
 
@@ -22,34 +76,31 @@ Do not rename these legacy identifiers (the project was TrustLock before it beca
 
 The team is Timi (drizzy765), Brayan Sorgho (Sorghobrayan-dotcom) and Ajiboye Toluwalase (metrosmash). Do not add or remove teammates; owners are listed in the README.
 
-## Product decisions that are already made
-
-Do not reopen these without Timi:
-
-1. Release is a **rider QR scan**, not an LLM opinion. That is how we differ from ClearSend.
-2. The rider access key can call **only** `confirm_delivery`.
-3. The AI **never** holds a key that can move funds.
-4. One-time QR, signed (or pre-committed) by the buyer. Replay is a hard fail.
-5. Deadline with no scan → automatic refund to the buyer.
-6. Naira funding goes through the deterministic receipt checker first. A screenshot alone never sets "paid."
-7. NEAR Intents / 1Click must support **real execution**, clearly labelled `dry` vs `live`. Quotes-only is a ClearSend gap we do not copy.
-8. Goal: testnet plus **one tiny mainnet USDC** transfer. Label it. A fake "mainnet" hash is cheating.
-9. Languages: Pidgin, Yoruba, English, including voice notes (Intron Sahara for STT when wired; Muse or a documented fallback if Sahara is down).
-10. Tracks: `realworld` and `business`.
-
 ## Security
 
-- Never commit `.env`, seed phrases, private keys, JWT partner tokens, or `.near-credentials`.
+- Never commit `.env`, seed phrases, private keys, JWT partner tokens, Resend keys, Google client secrets, or `.near-credentials`.
 - `.gitignore` covers those paths. Only `.env.example` belongs in git.
 - Never print a secret. If a command would dump `NEAR_PRIVATE_KEY`, refuse and use a file the user keeps locally.
-- Never request mainnet funds larger than a "coffee" test (well under $1 USDC).
+- Never request mainnet funds larger than a "coffee" test (well under $1 USDC or USDT) unless Timi explicitly asks for a labelled larger transfer.
 - Never invent a payout account. Timi supplies `TRUSTLOCK_SELLER_ACCOUNT` and friends.
 - Function-call keys: follow https://docs.near.org/protocol/accounts-contracts/access-keys
-- Submission API: print the JSON payload and wait for a human "yes". **Never add a `website` field** — HACKATHON.md marks it as a spam trap. Do not POST the application unless Timi explicitly says to submit that payload.
+- Do not add a `website` field to any hackathon submission payload. Do not POST an application unless Timi explicitly says to submit that payload.
+
+## Build, test and run
+
+Verified commands for the current testnet app. Keep these green.
+
+| What | Command | Expected |
+|---|---|---|
+| Contract tests (Rust stable >= 1.88, `rustup target add wasm32-unknown-unknown`) | `cd contract` then `cargo test` (Linux, if OpenSSL isn't found: `OPENSSL_LIB_DIR=/usr/lib/x86_64-linux-gnu OPENSSL_INCLUDE_DIR=/usr/include`) | 34 + 8 + 14 passed, 1 ignored (S15, slow) |
+| Agent tests (Python 3.11+) | `cd agent` then venv, `pip install -r requirements-dev.txt`, `python -m pytest ../tests -q` | 288 passed |
+| Web build (Node 20+) | `cd web` then `npm ci` then `npm run build` | production build succeeds |
+| Run agent | copy `.env.example` to `.env`, then `cd agent` and `uvicorn app.main:app --port 8080` | `GET /health` returns `{"ok":true,...}` |
+| Run web | `cd web`, set `NEXT_PUBLIC_AGENT_URL=http://localhost:8080` in `.env.local`, `npm run dev` | http://localhost:3000 |
 
 ## PowerShell first
 
-This laptop is Windows + PowerShell and it is slow. Prefer:
+This laptop is Windows + PowerShell and it is slow. One command per line. Do not use `&&`.
 
 ```powershell
 # contract (once rustup is installed)
@@ -59,9 +110,9 @@ cargo test -q
 # agent
 cd agent
 python -m venv .venv
-.\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-uvicorn app.main:app --port 8080
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+python -m pytest ../tests -q
 
 # web
 cd web
@@ -69,62 +120,28 @@ npm install
 npm run dev
 ```
 
-PowerShell 5 often breaks on `&&`. Use `;` or separate lines. Do not assume WSL, Docker Desktop, or a fast linker. `cargo` builds will be slow — keep the contract small, avoid extra crates, and do not add WASM pipelines that need nightly unless `near-sdk` requires them.
+PowerShell 5 often breaks on `&&`. Use separate lines. Do not assume WSL, Docker Desktop, or a fast linker. `cargo` builds will be slow. Keep the contract small, avoid extra crates, and do not add WASM pipelines that need nightly unless `near-sdk` requires them.
 
 `scripts/make.ps1` mirrors common targets.
 
-## Build order
+## Current testnet state machine (already built)
 
-### Phase 1: Foundation ✅ (Complete)
-1. ✅ Read `docs/architecture.md` and `docs/threat_model.md`.
-2. ✅ Set up tooling (Rust, Python, Node.js)
+`Created → Funded → Released | Refunded | Disputed`
 
-### Phase 2: Contract Development ✅ (Complete)
-3. ✅ Finish `contract/src/lib.rs` state machine and its unit tests (`Created → Funded → Released | Refunded | Disputed`).
-   - ✅ `create_deal` - Creates deals
-   - ✅ `ft_on_transfer` - Funds deals
-   - ✅ `confirm_delivery` - Releases funds via Promise + callback
-   - ✅ `claim_timeout_refund_for` - Refunds via Promise + callback
-   - ✅ `open_dispute` - Opens disputes
-   - ✅ `resolve_dispute` (owner/arbiter) + `claim_dispute_timeout_refund` (buyer exit past window) - #18
-   - ✅ Promise + callback pattern (ClearSend style)
-   - ✅ All unit tests passing (31 tests); workspaces S01-S14 green, S15 running
-4. ✅ Add near-workspaces tests for the rider key restriction, QR replay, double release, and timeout refund.
+- `create_deal`, `ft_on_transfer`, `confirm_delivery`, `claim_timeout_refund_for`, `open_dispute`, `resolve_dispute`, `claim_dispute_timeout_refund`
+- Promise + callback with rollback
+- Rider key restriction, QR replay, double release, timeout refund covered by workspaces tests
 
-### Phase 3: Integration & Web UI ✅ (Complete)
-5. ✅ Deploy to testnet WASM build ready (`cargo build --release --target wasm32-unknown-unknown`)
-6. ✅ Add the rider function-call key script (`scripts/add-rider-key.ps1` created)
-7. ✅ Implement `agent/` against `docs/api.md`:
-   - ✅ `POST /deals/preview` - Preview terms
-   - ✅ `POST /deals/draft` - Persist draft
-   - ✅ `GET /deals/{deal_id}` - Get deal with metadata
-   - ✅ `POST /receipts/check` - Receipt verification
-   - ✅ `POST /intents/quote` - 1Click quote (dry/live mode)
-   - ✅ `POST /intents/execute` - 1Click execute
-8. ✅ Scaffold `web/` pages:
-   - ✅ `/pay` - Wallet selector (Meteor Wallet, testnet), deal preview, mode badges
-   - ✅ `/scan` - QR input, rider confirmation
-   - ✅ `/dashboard` - Deal list, stats, status badges
+Do not start with Next.js visual polish. Judges and later reviewers look at whether `cargo test` and the README agree.
 
-### Phase 4-5: Testnet Deployment & Demo (Pending Timi)
-9. ⏳ Deploy contract to testnet (needs testnet accounts from Timi)
-10. ⏳ Wire one end-to-end testnet path: create → fund → scan → seller payout
-11. ⏳ Safety battery in `docs/benchmark.md`. All must pass before the video.
-12. ⏳ Dry-run a 1Click quote. Only then a live tiny mainnet USDC execute.
-13. ⏳ Record the 60–90s video (`docs/demo_script.md`). Draft the X post (`docs/x_post_draft.md`, 280 characters).
-14. ⏳ Public repo + X post + application payload. Humans approve the POST.
+## Implementation order for later PRs
 
-Do not start with the Next.js visual polish. Judges' AI screen looks at whether `cargo test` and the README agree.
-
-## What to steal (and what not to)
-
-Read, do not vend:
-
-- ClearSend `contracts/escrow/src/lib.rs` — `#[near]` module layout, status enum, storage reservation, `Promise` + callback, scoped `attest` key (ours is `confirm_delivery`).
-- Penstock — 1Click quote verification, JWT as `X-API-KEY`, demo/dry/live modes, an honest "limits" section.
-- NairaRails — African real-world framing, short problem-first demo.
-
-Do not copy their code verbatim into this repo. Do not copy their credentials, account names, or JWT.
+1. Keep this foundation pack accurate.
+2. Contract: allow USDC **or** USDT; capture buyer refund address; keep non-custodial payouts.
+3. Per-order deposit address + QR for exchange withdrawals.
+4. Google sign-in (`openid email profile` only), Resend email of release QR + 4-digit PIN, `wa.me` and Telegram links.
+5. `.xyz` domain, hosting, labelled tiny mainnet transfers.
+6. First 10–20 real mainnet orders. Only then consider Base EVM.
 
 ## Style
 
@@ -132,8 +149,12 @@ Do not copy their code verbatim into this repo. Do not copy their credentials, a
 - Python: FastAPI, type hints, no hidden key loading from random files.
 - TypeScript: App Router, no secrets in client bundles (`NEXT_PUBLIC_*` is public).
 
-## Out of scope
+## Out of scope for v1
 
-- Shipping a production WhatsApp Business integration (Meta error 131031 still blocks Sell-Safe). Podlock works through a shareable payment link in any chat app; the WhatsApp waitlist is fine to mention.
-- Replacing the receipt engine with "ask Muse whether this looks paid."
-- A second token besides USDC on NEAR for v1 (Intents may *take* another asset; the escrow itself holds USDC).
+- Fiat custody, bank transfer confirmation, naira receipt checking as a funding path, CBN or money-transmission flows.
+- Gmail OAuth or reading a user's mailbox.
+- Bundling Podlock into ReplyCart or Sell-Safe.
+- Production WhatsApp Business API. Share links (`wa.me`) are enough.
+- Base EVM before 10–20 real NEAR mainnet orders.
+- Bridged USDC.e.
+- Replacing on-chain release with "ask a model whether this looks delivered."

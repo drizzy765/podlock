@@ -8,9 +8,13 @@
 
 # Podlock
 
-**Pay on delivery for African sellers across social media and any chat app.**
+**Global non-custodial crypto escrow on NEAR. Lock USDC or USDT until delivery is proven.**
 
-A seller makes a payment link and shares it in any chat. The buyer locks USDC in a NEAR escrow contract. When the order arrives, the dispatch rider scans the buyer's one-time QR code and the contract pays the seller. If nobody scans before the deadline, the buyer can claim a refund. An AI agent helps draft the deal, but it holds no key and can't move funds.
+A seller shares a payment link in any chat. The buyer funds a NEAR escrow with USDC or USDT. Funds release when the buyer, or a rider, presents a one-time QR code, with a 4-digit PIN as the planned fallback. If nobody releases before the deadline, the buyer is refunded. An AI agent may draft deal terms. It holds no key and cannot move funds.
+
+Podlock never holds fiat, never takes bank transfers, and is a standalone crypto-native product. It is not bundled into ReplyCart or Sell-Safe.
+
+> **Foundation baseline.** This repository still runs the existing NEAR **testnet** app (USDC only, Meteor Wallet). The global mainnet product — USDC and USDT, per-order exchange deposits, Google sign-in (`openid email profile` only), Resend email, and a `.xyz` domain — is specified in the docs pack below and is **not built in this change**.
 
 > **Podlock (formerly TrustLock).** The project was called TrustLock during development, so the env vars (`TRUSTLOCK_*`), the contract accounts (`trustlock-v2-timi.testnet`, `trustlock-timi.testnet`), some file names and the deploy URLs still use that name.
 
@@ -19,33 +23,45 @@ A seller makes a payment link and shares it in any chat. The buyer locks USDC in
 | **Live app** (NEAR testnet) | https://podlock.vercel.app/ |
 | **Deal agent API** | https://trustlock-el1w.onrender.com · [`/docs`](https://trustlock-el1w.onrender.com/docs) · [`/health`](https://trustlock-el1w.onrender.com/health) |
 | **Escrow contract** | [`trustlock-v2-timi.testnet`](https://testnet.nearblocks.io/address/trustlock-v2-timi.testnet) (v2, used by the app). Earlier recorded run: [`trustlock-timi.testnet`](https://testnet.nearblocks.io/address/trustlock-timi.testnet) (v1) |
-| **Token** | Circle testnet USDC `3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520d03d4afcb8af` (6 decimals) |
+| **Token (current testnet app)** | Circle testnet USDC `3e2210e1184b45b64c8a434c0a7e7b23cc04ea7eb7a6c3c32520d03d4afcb8af` (6 decimals) |
+| **Tokens (mainnet target)** | Native USDC `17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1` and USDT `usdt.tether-token.near` (both 6 decimals). See [docs/GLOBAL_MAINNET_SPEC.md](docs/GLOBAL_MAINNET_SPEC.md) |
 | **Demo video / X post** | VIDEO_URL_HERE |
 | **Hackathon tracks** | [NEAR HACKATHON](https://nearhackathon.com): **`realworld`** (Real-World Money) and **`security`** (AI Security & Defense) |
 | **License** | MIT ([LICENSE](LICENSE)) |
 
-Testnet only. No real money moves.
+The live deploy is still testnet. No real money moves until a labelled mainnet release.
+
+## Foundation docs (read these first)
+
+| Doc | What it is for |
+|---|---|
+| [AGENTS.md](AGENTS.md) | Rules, repo map, and verification commands for coding agents |
+| [docs/GLOBAL_MAINNET_SPEC.md](docs/GLOBAL_MAINNET_SPEC.md) | Global product spec, user flows, v1 cut list |
+| [docs/EXCHANGE_DEPOSIT_ARCHITECTURE.md](docs/EXCHANGE_DEPOSIT_ARCHITECTURE.md) | Per-order deposit address, exchange constraints, refund address, email and share links |
+| [docs/DEPLOYMENT_PLAN.md](docs/DEPLOYMENT_PLAN.md) | NEAR mainnet deploy, `.xyz` DNS, Resend, hosting, lean budget |
+| [docs/DESIGN_BRIEF.md](docs/DESIGN_BRIEF.md) | Brand, logo, and screen-by-screen UI brief |
+| [docs/LAUNCH_AND_GROWTH.md](docs/LAUNCH_AND_GROWTH.md) | Distribution, content, first 10–20 mainnet orders |
 
 NEAR HACKATHON.md Q-015: one member of this team also takes part in a second and independent NEAR HACKATHON project, [near-posterior](https://github.com/Sorghobrayan-dotcom/near-posterior) (an investment thesis on NEAR buybacks). The two projects share no code, data or result.
 
 ---
 
 ## Contents
-[Problem](#the-problem) · [Screenshots](#screenshots) · [Verify in 5 minutes](#verify-in-5-minutes) · [Quick start](#quick-start-build-and-test-locally) · [Environment variables](#environment-variables) · [Claims and where to check them](#claims-and-where-to-check-them) · [Architecture](#architecture) · [Deal state machine](#deal-state-machine) · [Track mapping](#hackathon-track-mapping) · [Security](#security) · [Known limitations](#known-limitations) · [Roadmap](#roadmap) · [Repository layout](#repository-layout) · [Team](#team)
+[Foundation docs](#foundation-docs-read-these-first) · [Problem](#the-problem) · [Screenshots](#screenshots) · [Verify in 5 minutes](#verify-in-5-minutes) · [Quick start](#quick-start-build-and-test-locally) · [Environment variables](#environment-variables) · [Claims and where to check them](#claims-and-where-to-check-them) · [Architecture](#architecture) · [Deal state machine](#deal-state-machine) · [Track mapping](#hackathon-track-mapping) · [Security](#security) · [Known limitations](#known-limitations) · [Roadmap](#roadmap) · [Repository layout](#repository-layout) · [Team](#team)
 
 ## The problem
 
-Social commerce in Africa happens in Instagram, WhatsApp, TikTok, Telegram and Facebook Marketplace chats between strangers. If the buyer pays first, the seller can disappear. If the buyer pays on delivery, the seller risks a fake transfer screenshot or a buyer who refuses the order at the door. Podlock replaces both with an escrow that releases only on a **physical delivery event**: the rider scans a code that only the buyer had.
+Peer-to-peer crypto deals, freelance work, and OTC trades still happen in WhatsApp, Telegram, X, email, and marketplace chats between strangers. If the buyer pays first, the seller can disappear. If the seller delivers first, the buyer can refuse to pay. Podlock replaces both with a **non-custodial NEAR escrow**: USDC or USDT lock in a contract, and they move only when delivery is proven or the deadline refund fires. Podlock never takes fiat custody.
 
 ## Screenshots
 
-These are real screenshots of this repository's web app, built from this branch and run locally (`npm run build && npm start` with the local agent in its default `demo` mode), taken on 14 Nov 2026. The deal on the pay page is a **local, unfunded draft** made with the team's public testnet account names and the same example item the landing page uses. History is read live from `trustlock-v2-timi.testnet`, which had no deals yet when the screenshots were taken.
+These are real screenshots of the **current testnet web app**, built from this repository and run locally (`npm run build && npm start` with the local agent in its default `demo` mode), taken on 14 Nov 2026. Some screens still show legacy local-currency display from the hackathon build. The mainnet product prices and settles in USDC or USDT. The deal on the pay page is a **local, unfunded draft** made with the team's public testnet account names and the same example item the landing page uses. History is read live from `trustlock-v2-timi.testnet`, which had no deals yet when the screenshots were taken.
 
 | | |
 |---|---|
 | ![Landing hero with the example deal card](docs/screenshots/landing-hero.webp) **Landing.** The hero's deal card is labelled "Example deal". | ![How a deal works, step by step](docs/screenshots/how-it-works.webp) **How a deal works.** Four steps, each naming who acts. |
-| ![Works with your AI agent section](docs/screenshots/agents.webp) **Agents.** The list comes from `GET /agent/providers`. | ![Seller create-a-payment-link form](docs/screenshots/seller-create-link.webp) **Seller: create a payment link** (`/seller/onboard`). Price in USDC or a local currency. |
-| ![Buyer pay page showing 12.00 USDC and the naira amount](docs/screenshots/buyer-pay.webp) **Buyer: pay** (`/pay/1?cur=NGN&amt=16228`). The USDC amount, with the seller's naira price next to it. | ![Rider scan page with camera frame](docs/screenshots/rider-scan.webp) **Rider: confirm delivery** (`/scan`). Camera scan, photo upload or paste. |
+| ![Works with your AI agent section](docs/screenshots/agents.webp) **Agents.** The list comes from `GET /agent/providers`. | ![Seller create-a-payment-link form](docs/screenshots/seller-create-link.webp) **Seller: create a payment link** (`/seller/onboard`). Current testnet UI; mainnet prices in USDC or USDT. |
+| ![Buyer pay page showing 12.00 USDC](docs/screenshots/buyer-pay.webp) **Buyer: pay** (`/pay/1`). Current testnet UI locks USDC. | ![Rider scan page with camera frame](docs/screenshots/rider-scan.webp) **Rider: confirm delivery** (`/scan`). Camera scan, photo upload or paste. |
 | ![History page read live from the contract](docs/screenshots/history.webp) **History** (`/dashboard`). Every deal, read live from the contract. | ![Mobile pay page](docs/screenshots/mobile-pay.webp) **Mobile** (390 px), buyer pay page. |
 
 ## Verify in 5 minutes
@@ -104,7 +120,7 @@ curl -s https://rpc.testnet.near.org -H 'content-type: application/json' -d '{"j
 
 You need three testnet accounts (seller, buyer, rider) in **three separate browser profiles**, so the wallet sessions don't mix. Import each testnet account into Meteor Wallet using its private key, then select Meteor Wallet through `@near-wallet-selector` in the app. Allow pop-ups for https://podlock.vercel.app/ so Meteor can open the wallet approval window. Keep the private keys secret. The buyer needs at least 1 testnet USDC (Circle's testnet faucet) and a little NEAR for gas. The seller must be registered on the USDC token (`storage_deposit`) to receive the payout.
 
-1. **Seller:** open `/seller/onboard`, connect the wallet, enter the item, the price (USDC or a local currency), the buyer and rider accounts and a deadline. You get a shareable `/pay/ID` link. No money moves.
+1. **Seller:** open `/seller/onboard`, connect the wallet, enter the item, the price, the buyer and rider accounts and a deadline. You get a shareable `/pay/ID` link. No money moves.
 2. **Buyer:** open the link, then *Lock USDC in escrow* and approve in the wallet. You see the deal as Locked, a NearBlocks link and a one-time **delivery QR**.
 3. **Rider:** open `/scan`, enter the deal number, scan the QR (or paste the code), then *Confirm delivery*. The contract pays the seller.
 4. The buyer page turns **Released** and shows the tx hash. `/dashboard` lists the deal as Released.
@@ -217,6 +233,9 @@ All of these are in [.env.example](.env.example). The values shown are public te
 | `NEXT_PUBLIC_USDC_CONTRACT`, `NEXT_PUBLIC_NETWORK`, `NEXT_PUBLIC_APP_MODE` | No (web) | Token, network, mode label | see `.env.example` |
 | `NEXT_PUBLIC_SITE_URL` | No (web) | Canonical URL for metadata | `https://podlock.vercel.app/` |
 | `TRUSTLOCK_OWNER_ACCOUNT`, `…_SELLER_…`, `…_BUYER_…`, `…_RIDER_ACCOUNT`, `…_KEYFILE` | Scripts only | Account ids and **paths** to key files for `scripts/` (never the key material) | `seller-timi.testnet` |
+| `TRUSTLOCK_USDT_ACCOUNT`, `NEXT_PUBLIC_USDT_CONTRACT` | Planned | Mainnet USDT token (`usdt.tether-token.near`) | blank until USDT is wired |
+| `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI` | Planned | Google sign-in with `openid email profile` only. No Gmail scopes | *(secret)* |
+| `RESEND_API_KEY`, `RESEND_FROM_EMAIL` | Planned | Transactional email for the release QR and 4-digit PIN | *(secret)* |
 
 ## Claims and where to check them
 
@@ -233,10 +252,10 @@ Each row names the code and the test that backs it. Anything not in this table i
 | Status changes before any transfer; failed transfers roll back and can be retried | `on_payout`, `on_refund` | S11 `s11_payout_transfer_failure_retry`, S12 `s12_refund_transfer_failure`, S13 `s13_dispute_during_payout`, `tests/security_review.rs` (8) |
 | Disputes freeze payout, are resolved by the owner or arbiter, and time out to a refund | `open_dispute`, `resolve_dispute`, `claim_dispute_timeout_refund` | S09 `s09_dispute_freeze`, S14 `s14_admin_dispute_resolution`, S15 `s15_dispute_timeout_exit` (ignored by default, slow) |
 | The buyer's browser makes the QR secret; only its SHA-256 goes on-chain | `web/app/pay/[id]/page.tsx` (`crypto.getRandomValues`) | Manual: the QR appears only in the funding browser |
-| Local-currency pricing (NGN, KES, GHS, ZAR, EGP, XOF) shown next to the USDC amount; escrow is always USDC | `web/lib/fx.ts`, `web/app/seller/onboard/page.tsx`, `/pay/[id]?cur=&amt=` | Screenshot above; `npm run build` |
+| Current testnet UI can still display a legacy local-currency amount next to USDC; escrow itself is USDC today. Mainnet target is USDC and USDT with no fiat custody | `web/lib/fx.ts`, `web/app/seller/onboard/page.tsx`, `/pay/[id]?cur=&amt=` | Screenshot above; `npm run build`. Target: [docs/GLOBAL_MAINNET_SPEC.md](docs/GLOBAL_MAINNET_SPEC.md) |
 | Camera QR scan, with photo upload and paste as fallbacks | `web/app/scan`, `web/components/ScannerFrame.tsx` | Manual at `/scan` |
 | History reads every deal from the contract | `web/app/dashboard` | Manual at `/dashboard` |
-| The agent extracts unsigned terms from English, Nigerian Pidgin or Yoruba | `agent/app/deal_agent.py` | `tests/test_agent_preview.py`, `test_agent_byo.py::test_a05_builtin_reads_pidgin_terms` |
+| The agent extracts unsigned terms from English (the current stub also reads Pidgin and Yoruba) | `agent/app/deal_agent.py` | `tests/test_agent_preview.py`, `test_agent_byo.py::test_a05_builtin_reads_pidgin_terms` |
 | The agent refuses fund movement, key requests and prompt injection | `agent/app/guard.py` | `tests/test_agent_guard.py`, `test_agent_api.py::test_a01_the_refusal_is_clear_and_leaks_nothing`, `test_agent_receipts.py::test_a02_injection_fixture_is_blocked_over_http` |
 | The agent's tool contract has no tool that moves funds or returns a key | `agent/app/tools.py` | `test_agent_byo.py::test_the_tool_contract_has_no_tool_that_moves_funds_or_returns_a_key` |
 | Seller settings changes need a NEP-413 ownership proof checked against the account's keys on NEAR (5-minute expiry, single-use nonce) | `agent/app/seller_auth.py`, `web/lib/seller-auth.ts` | `tests/test_agent_seller_auth.py` (`test_replayed_proof_is_rejected`, `test_another_accounts_key_is_rejected`, …) |
@@ -258,11 +277,11 @@ flowchart LR
   A -. "get_deal (view only)" .-> C
 ```
 
-- **Contract** (`contract/`, Rust, near-sdk 5): holds the USDC and is the only thing that moves it.
+- **Contract** (`contract/`, Rust, near-sdk 5): holds the escrowed token and is the only thing that moves it. Today `new(usdc, arbiter)` accepts one NEP-141 token.
 - **Agent** (`agent/`, Python FastAPI): drafts deal terms, stores drafts in SQLite, reads chain state with view calls and serves `/docs`. It holds **no** key that can sign for escrow funds.
 - **Web** (`web/`, Next.js 15, React 19, Tailwind CSS 4, near-api-js with Meteor Wallet through the wallet selector): seller link, buyer pay, rider scan, History and seller agent settings.
 
-More detail: [docs/architecture.md](docs/architecture.md), [docs/end_to_end_flow.md](docs/end_to_end_flow.md), [docs/api.md](docs/api.md).
+Current testnet architecture: [docs/architecture.md](docs/architecture.md), [docs/end_to_end_flow.md](docs/end_to_end_flow.md), [docs/api.md](docs/api.md). Mainnet target: [docs/GLOBAL_MAINNET_SPEC.md](docs/GLOBAL_MAINNET_SPEC.md) and [docs/EXCHANGE_DEPOSIT_ARCHITECTURE.md](docs/EXCHANGE_DEPOSIT_ARCHITECTURE.md).
 
 ## Deal state machine
 
@@ -289,7 +308,7 @@ The status changes **before** each USDC transfer. If the transfer fails, `on_pay
 
 | Track | What it asks | What Podlock does | Where |
 |---|---|---|---|
-| **`realworld`**: Real-World Money | Real payments for real people | Pay-on-delivery USDC escrow for social-commerce sellers, with local-currency prices (NGN, KES, GHS, ZAR, EGP, XOF) and a rider QR at the door | `contract/`, `web/app/pay`, `web/app/scan`, `web/lib/fx.ts` |
+| **`realworld`**: Real-World Money | Real payments for real people | Non-custodial USDC escrow with a one-time release QR. Mainnet target adds USDT and exchange deposit addresses | `contract/`, `web/app/pay`, `web/app/scan` |
 | **`security`**: AI Security & Defense | Let AI help without giving it the keys | The agent drafts and checks deals but has no tool or key that can move funds; it refuses injection; release needs a physical one-time QR; the rider key is confined; seller settings need an on-chain-checked signature | `agent/app/guard.py`, `agent/app/tools.py`, `agent/app/seller_auth.py`, S03/S07, [security review](docs/security_review.md) |
 
 NEAR features used: NEP-141 fungible token (USDC) with `ft_transfer_call`, function-call access keys (the rider key), NEP-413 signed messages (seller ownership proof), promise callbacks with rollback, and NEAR Intents 1Click (dry quotes).
@@ -307,9 +326,10 @@ Full documents: [docs/security_review.md](docs/security_review.md) (findings, wi
 
 ## Known limitations
 
-- **Testnet only.** No mainnet deployment. No real money moves.
+- **Testnet only today.** No mainnet deployment yet. No real money moves. The mainnet plan is in [docs/DEPLOYMENT_PLAN.md](docs/DEPLOYMENT_PLAN.md).
+- **USDT, per-order deposit addresses, Google sign-in, Resend email, and the 4-digit PIN are specified, not built.** The current contract holds one token (`usdc` in `contract/src/lib.rs`).
 - **NEAR Intents is dry only.** 1Click quotes are fetched and signature-checked, but live execution isn't wired: `POST /intents/execute` returns `409 ERR_NOT_LIVE` in dry mode and `501` in live mode. Intents has no testnet (HACKATHON.md Q-007).
-- **No bank, M-Pesa or MoMo integration.** Local currencies are for display; escrow is always USDC. FX rates come from open.er-api.com (fallback: the jsDelivr currency API).
+- **No fiat rails.** Podlock never holds bank balances, never confirms a payment from a screenshot, and never offers cash-in or cash-out. Legacy local-currency display may still appear in the testnet UI; escrow settlement is a NEAR stablecoin.
 - **Bring-your-own-model providers** are listed as `planned` by `GET /agent/providers`. The Claude path is implemented and tested against a scripted client, not a live key. The built-in agent is deterministic.
 - **H-1, [#51](https://github.com/drizzy765/Trustlock/issues/51).** At the contract level, `create_deal` accepts the rider and QR hash from any caller, so a seller calling it directly could name themselves as the rider. The shipped web flow has the **buyer's** wallet call `create_deal` with a secret made in the buyer's browser, but the contract doesn't enforce that yet.
 - **M-4, [#56](https://github.com/drizzy765/Trustlock/issues/56).** `create_deal` is free and `item` is unbounded, so the contract account pays the storage (a spam risk).
@@ -321,16 +341,17 @@ Full documents: [docs/security_review.md](docs/security_review.md) (findings, wi
 
 ## Roadmap
 
-These are open issues, planned after the hackathon and not built.
+Build the global mainnet product from the foundation docs. Do not implement the full feature set in a docs-only change.
 
-| Issue | Title | Status |
+| Step | Target | Status |
 |---|---|---|
-| [#11](https://github.com/drizzy765/Trustlock/issues/11) | Optional: one tiny mainnet USDC transfer via 1Click (I02) | Open |
-| [#14](https://github.com/drizzy765/Trustlock/issues/14) | Stretch: multi-currency / stablecoin quote display for African sellers | Open. Partly shipped: local-currency entry with the USDC equivalent ([#60](https://github.com/drizzy765/Trustlock/pull/60)) |
-| [#16](https://github.com/drizzy765/Trustlock/issues/16) | Stretch: SMS / USSD-style fallback copy for low-connectivity riders and sellers | Open |
-| [#17](https://github.com/drizzy765/Trustlock/issues/17) | Stretch: one-command demo path for judges | Open |
-| [#19](https://github.com/drizzy765/Trustlock/issues/19) | Stretch: add Swahili and French as deal-preview language targets | Open |
-| [#27](https://github.com/drizzy765/Trustlock/issues/27) | Stretch: African-language support via Intron Sahara (voice + text) | Open |
+| Foundation docs and rebrand baseline | This README, `AGENTS.md`, `.env.example`, and the docs pack | This change |
+| USDC + USDT on NEAR mainnet | Native Circle USDC and Tether USDT; optional Base EVM only after 10–20 real mainnet orders | Planned |
+| Per-order deposit address + QR | Exchange users can fund without installing Meteor Wallet | Planned. See [docs/EXCHANGE_DEPOSIT_ARCHITECTURE.md](docs/EXCHANGE_DEPOSIT_ARCHITECTURE.md) |
+| Release QR + 4-digit PIN | Email via Resend; share with `wa.me` and Telegram links | Planned |
+| Google sign-in | `openid email profile` only. No Gmail OAuth | Planned |
+| `.xyz` domain, Vercel, Resend DNS | Cheap Year-1 domain and transactional email | Planned. See [docs/DEPLOYMENT_PLAN.md](docs/DEPLOYMENT_PLAN.md) |
+| First 10–20 real mainnet orders | Then consider Base | See [docs/LAUNCH_AND_GROWTH.md](docs/LAUNCH_AND_GROWTH.md) |
 | [#51](https://github.com/drizzy765/Trustlock/issues/51), [#56](https://github.com/drizzy765/Trustlock/issues/56) | Contract fixes for H-1 and M-4 (see Known limitations) | Open |
 
 ## Repository layout
@@ -353,6 +374,8 @@ web/          Next.js app
   lib/                 near.ts (wallet), fx.ts (local currency), seller-auth.ts, config.ts
 scripts/      deploy-testnet.sh, add-rider-key.sh/.ps1, e2e helpers
 docs/         architecture, API, end-to-end flow, security review, threat model, testnet runs, screenshots/
+              GLOBAL_MAINNET_SPEC.md, EXCHANGE_DEPOSIT_ARCHITECTURE.md, DEPLOYMENT_PLAN.md,
+              DESIGN_BRIEF.md, LAUNCH_AND_GROWTH.md
 AGENTS.md     build/test commands and rules for coding agents
 ```
 
